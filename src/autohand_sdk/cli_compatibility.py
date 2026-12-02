@@ -4,6 +4,7 @@ from __future__ import annotations
 
 _UNSUPPORTED = frozenset(
     [
+        "--max-cost",
         "--agents-md",
         "--no-agents-md",
         "--agents-md-create",
@@ -23,6 +24,7 @@ _UNSUPPORTED = frozenset(
 _SWITCHES = frozenset(
     [
         "--bare",
+        "--no-daemon",
         "--offline",
         "--yes",
         "--y",

@@ -238,9 +238,8 @@ def validate_provider_config(
         if config.openai_auth_mode == "api-key" and not config.api_key:
             raise ProviderConfigError("OpenAI provider with api-key auth mode requires 'api_key'")
 
-    elif provider == ProviderName.AUTOHANDAI:
-        if config.autohand_ai_plan != "local" and not config.api_key:
-            raise ProviderConfigError("Autohand AI SDK Cloud usage requires 'api_key'")
+    elif provider == ProviderName.AUTOHANDAI and config.autohand_ai_plan != "local" and not config.api_key:
+        raise ProviderConfigError("Autohand AI SDK Cloud usage requires 'api_key'")
 
 
 # =============================================================================
@@ -1317,10 +1316,44 @@ class HookSessionErrorEvent(StrictSDKEventModel):
     timestamp: str
 
 
+class UpdateAvailableEvent(StrictSDKEventModel):
+    """Payload emitted by autohand.updateAvailable."""
+
+    type: Literal["update_available"] = "update_available"
+    current_version: str
+    latest_version: str
+    channel: str
+    update_command: str
+    release_url: str | None = None
+
+
+class SkillAttachmentEvent(StrictSDKEventModel):
+    """Payload emitted by autohand.skillAttachment."""
+
+    type: Literal["skill_attachment"] = "skill_attachment"
+    receipt: dict[str, Any]
+    timestamp: str
+
+
+class HookProgramStatusEvent(StrictSDKEventModel):
+    """Payload emitted by autohand.hook.programStatus."""
+
+    type: Literal["hook_program_status"] = "hook_program_status"
+    state: str
+    timestamp: str
+    id: str | None = None
+    app: str | None = None
+    title: str | None = None
+    message: str | None = None
+    kind: str | None = None
+    progress: int | None = None
+
+
 class HookStopEvent(StrictSDKEventModel):
     """Hook notification emitted when an agent turn stops."""
 
     type: Literal["hook_stop"] = "hook_stop"
+    outcome: str | None = None
     tokens_used: int | float
     tokens_usage_status: HookTokenUsageStatus | None = None
     tool_calls_count: int | float
@@ -1349,6 +1382,8 @@ class HookSubagentStopEvent(StrictSDKEventModel):
     """Hook notification emitted when a subagent finishes."""
 
     type: Literal["hook_subagent_stop"] = "hook_subagent_stop"
+    status: str | None = None
+    reason: str | None = None
     subagent_id: str
     subagent_name: str
     subagent_type: str
@@ -1560,6 +1595,7 @@ class ToolStartEvent(BaseModel):
     model_config = ConfigDict(populate_by_name=True, extra="allow")
 
     type: Literal["tool_start"] = "tool_start"
+    parent_tool_id: str | None = Field(None, alias="parentToolId")
     tool_name: str = Field(..., alias="toolName")
     arguments: dict[str, Any] = Field(default_factory=dict)
 
@@ -1580,6 +1616,8 @@ class ToolEndEvent(BaseModel):
     model_config = ConfigDict(populate_by_name=True, extra="allow")
 
     type: Literal["tool_end"] = "tool_end"
+    parent_tool_id: str | None = Field(None, alias="parentToolId")
+    interrupted: bool | None = None
     tool_name: str = Field(..., alias="toolName")
     result: Any | None = None
 
@@ -1651,6 +1689,9 @@ TypedSDKEvent: TypeAlias = (
     | HookPostResponseEvent
     | HookFileModifiedEvent
     | HookSessionErrorEvent
+    | UpdateAvailableEvent
+    | SkillAttachmentEvent
+    | HookProgramStatusEvent
     | HookStopEvent
     | HookSessionStartEvent
     | HookSessionEndEvent
@@ -1689,6 +1730,9 @@ EVENT_MODEL_BY_TYPE: dict[str, type[BaseModel]] = {
     "hook_post_response": HookPostResponseEvent,
     "file_modified": HookFileModifiedEvent,
     "hook_session_error": HookSessionErrorEvent,
+    "update_available": UpdateAvailableEvent,
+    "skill_attachment": SkillAttachmentEvent,
+    "hook_program_status": HookProgramStatusEvent,
     "hook_stop": HookStopEvent,
     "hook_session_start": HookSessionStartEvent,
     "hook_session_end": HookSessionEndEvent,
@@ -2486,6 +2530,15 @@ class SDKConfig(BaseModel):
         None, description="Enable auto-commit with an LLM-generated message"
     )
     bare: bool | None = Field(None, description="Start the minimal explicit runtime")
+    no_daemon: bool | None = None
+    sync_settings: bool | None = None
+    search_engine: str | None = None
+    max_requests: int | None = Field(None, gt=0)
+    max_duration_seconds: int | None = Field(None, gt=0)
+    profile: str | None = None
+    setting_overrides: list[str] | None = None
+    allowed_tools: list[str] | None = None
+    disallowed_tools: list[str] | None = None
     idle_logout: bool | None = Field(None, description="Keep authenticated idle logout enabled")
     max_iterations: int | None = Field(
         None, description="Maximum number of iterations in auto-mode", gt=0

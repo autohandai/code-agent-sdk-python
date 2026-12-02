@@ -7,7 +7,7 @@ from typing import Any
 import pytest
 
 from autohand_sdk import Agent, AutohandSDK
-from autohand_sdk.transport import Transport
+from autohand_sdk.transport import Transport, TransportOptions
 
 
 @pytest.mark.parametrize("payload", [{"type": "progress", "future": False}, [1, None, False], None])
@@ -73,3 +73,30 @@ def test_ephemeral_configuration_reaches_transport() -> None:
 
     assert RPCClient(SDKConfig(ephemeral=True))._build_transport_options().ephemeral is True
     assert RPCClient(SDKConfig())._build_transport_options().ephemeral is False
+
+
+def test_current_cli_update_event_preserves_release_information() -> None:
+    """A background version notice is a structured event."""
+    from autohand_sdk.types import parse_sdk_wire_event
+
+    notice = parse_sdk_wire_event(
+        "update_available",
+        {
+            "currentVersion": "0.9.12",
+            "latestVersion": "0.9.13",
+            "channel": "stable",
+            "updateCommand": "autohand update",
+        },
+    )
+    from autohand_sdk.types import UpdateAvailableEvent
+
+    assert isinstance(notice, UpdateAvailableEvent)
+    assert notice.latest_version == "0.9.13"
+
+
+@pytest.mark.asyncio
+async def test_obsolete_startup_cost_limit_fails_before_spawn() -> None:
+    """A rejected monetary limit must never silently launch an unbounded run."""
+    transport = Transport(TransportOptions(cli_path="/missing", max_cost=1.25))
+    with pytest.raises(ValueError, match="--max-cost"):
+        await transport.start()

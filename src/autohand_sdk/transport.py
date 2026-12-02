@@ -60,6 +60,15 @@ class TransportOptions:
     auto_skill: bool | None = None
     auto_commit: bool | None = None
     bare: bool | None = None
+    no_daemon: bool | None = None
+    sync_settings: bool | None = None
+    search_engine: str | None = None
+    max_requests: int | None = None
+    max_duration_seconds: int | None = None
+    profile: str | None = None
+    setting_overrides: list[str] | None = None
+    allowed_tools: list[str] | None = None
+    disallowed_tools: list[str] | None = None
     idle_logout: bool | None = None
     model: str | None = None
     temperature: float | None = None
@@ -164,6 +173,24 @@ class Transport:
             args.append("--ephemeral")
         if self.options.bare:
             args.append("--bare")
+        if self.options.no_daemon:
+            args.append("--no-daemon")
+        if self.options.sync_settings is not None:
+            args.extend(["--sync-settings", str(self.options.sync_settings).lower()])
+        if self.options.search_engine is not None:
+            args.extend(["--search-engine", self.options.search_engine])
+        if self.options.max_requests is not None:
+            args.extend(["--max-requests", str(self.options.max_requests)])
+        if self.options.max_duration_seconds is not None:
+            args.extend(["--max-duration", str(self.options.max_duration_seconds)])
+        if self.options.profile is not None:
+            args.extend(["--profile", self.options.profile])
+        for value in self.options.setting_overrides or []:
+            args.extend(["--set", value])
+        for value in self.options.allowed_tools or []:
+            args.extend(["--allowed-tools", value])
+        for value in self.options.disallowed_tools or []:
+            args.extend(["--disallowed-tools", value])
         if self.options.unrestricted:
             args.append("--unrestricted")
         if self.options.auto_mode:

@@ -341,7 +341,7 @@ class TestTransportStartArguments:
                 temperature=0.4,
                 max_iterations=5,
                 max_runtime=10,
-                max_cost=1.25,
+                max_requests=8,
                 sys_prompt="system",
                 system_prompt_file="system.md",
                 append_sys_prompt="append",
