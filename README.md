@@ -380,6 +380,6 @@ uv run ruff format .
 
 ## License
 
-MIT License - see LICENSE file for details.
+Apache License 2.0. See [LICENSE](LICENSE).
 
 See [CLI compatibility and migration notes](docs/cli-compatibility.md) for this unreleased source revision, including provider startup settings, complete notifications and ephemeral sessions.
